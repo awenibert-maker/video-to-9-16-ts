@@ -1,0 +1,3 @@
+interface:
+  display_name: "video-to-9:16.ts"
+  short_description: "Batch convert videos to 720x1280 vertical TS backgrounds"

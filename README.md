@@ -34,9 +34,9 @@ ffmpeg -hide_banner -encoders | grep -E "h264_videotoolbox|libx264| aac "
 ## 快速开始
 
 ```bash
-# 把文件夹里的视频批量转为知识陪看竖屏素材
-python3 scripts/video_to_9x16.py "/Users/me/Downloads/待转视频" \
-  -o "/Users/me/Desktop/数字人直播间/1218_陪看类直播间/配置资产/知识陪看素材" \
+# 把文件夹里的视频批量转为竖屏背景素材
+python3 scripts/video_to_9x16.py "/path/to/input_videos" \
+  -o "/path/to/output" \
   --preview-dir "/tmp/video_to_9x16_previews"
 ```
 
@@ -137,15 +137,15 @@ setsar=1,format=yuv420p
 
 ## 作为 Skill 使用
 
-仓库根目录包含 `SKILL.md`。在本项目中可建立入口：
+仓库根目录包含 `SKILL.md`。在项目根目录执行以下命令即可建立 Skill 入口：
 
 ```bash
 mkdir -p .workbuddy-ai/skills
-ln -s "../../1218_陪看类直播间/Skill/video-to-9:16.ts" \
+ln -sfn "$(pwd)/path/to/video-to-9:16.ts" \
   ".workbuddy-ai/skills/video-to-9-16-ts"
 ```
 
-之后可直接对助手说“把这几个视频转成知识陪看竖屏素材”，由 Skill 调用脚本、检查结果并更新项目记录。
+如果当前就在仓库根目录，可直接用 `"$(pwd)"` 作为链接目标。之后可直接对助手说“把这几个视频转成竖屏 TS 背景素材”，由 Skill 调用脚本、检查结果并更新项目记录。
 
 ## 测试
 
@@ -165,3 +165,7 @@ python3 -m unittest discover -s tests -v
 - 抽帧只做黑边和完整性自动检查；关键内容是否被源画面自身裁切，需要人工抽查预览帧
 
 详细规格见 [references/format-spec.md](references/format-spec.md)。
+
+## License
+
+MIT License，详见 [LICENSE](LICENSE)。

@@ -20,13 +20,17 @@ description: Batch-convert videos into 720x1280 9:16 Manager background MPEG-TS 
 
 ## 工作流程
 
-1. 确认输入文件或文件夹、输出目录，以及每个视频要用的主题名。默认主题取源文件名（不含扩展名）；源文件名很乱时，先与用户确认主题，或让用户重命名源文件。
-2. 在项目内处理知识陪看素材时，输出目录使用项目当前口径下的 `配置资产/知识陪看素材`；其他场景严格使用用户指定的输出目录。
+1. 确认视频和输出位置。用户未指定时，默认把视频放进仓库 `input/`，成品输出到仓库 `output/`；默认主题取源文件名（不含扩展名）。源文件名很乱时，先与用户确认主题，或让用户重命名源文件。
+2. 用户指定其他输出目录（例如项目里的知识陪看素材目录）时，用 `-o` 覆盖默认 `output/`。
 3. 运行批量脚本：
 
 ```bash
+# 默认模式：input/ -> output/，无需填写路径
+python3 scripts/video_to_9x16.py
+
+# 指定目录时
 python3 scripts/video_to_9x16.py "/path/to/inputs" \
-  -o "/path/to/配置资产/知识陪看素材" \
+  -o "/path/to/output" \
   --preview-dir "/tmp/video_to_9x16_previews"
 ```
 
@@ -48,11 +52,17 @@ python3 scripts/video_to_9x16.py "/path/to/inputs" \
 ## 常用命令
 
 ```bash
-# 批量转换文件夹内视频
-python3 scripts/video_to_9x16.py ~/Downloads/待转视频 -o ~/输出目录
+# 默认模式：视频放进 input/，成品自动出现在 output/
+python3 scripts/video_to_9x16.py
 
 # 只预演，不转码
-python3 scripts/video_to_9x16.py ~/Downloads/待转视频 -o ~/输出目录 --dry-run
+python3 scripts/video_to_9x16.py --dry-run
+
+# 指定输入目录（输出仍默认到 output/）
+python3 scripts/video_to_9x16.py ~/Downloads/待转视频
+
+# 指定输入和输出目录
+python3 scripts/video_to_9x16.py ~/Downloads/待转视频 -o ~/输出目录
 
 # 自定义命名
 python3 scripts/video_to_9x16.py a.mp4 b.mp4 -o ~/输出目录 \

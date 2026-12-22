@@ -3,8 +3,8 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -128,8 +128,10 @@ def audio_tracks_match(source: Path, output: Path) -> bool:
     return False
 
 
-def run_script(*args: str) -> subprocess.CompletedProcess:
-    return run([sys.executable, str(SCRIPT), *args])
+def run_script(
+    *args: str, env: dict[str, str] | None = None
+) -> subprocess.CompletedProcess:
+    return run([sys.executable, str(SCRIPT), *args], env=env)
 
 
 class VideoTo9x16Tests(unittest.TestCase):
@@ -186,6 +188,28 @@ class VideoTo9x16Tests(unittest.TestCase):
         self.assertIn("clipA", proc.stdout)
         self.assertIn("clipB", proc.stdout)
         self.assertEqual(list(outdir.glob("*.ts")), [])
+
+    def test_zero_argument_default_directories(self) -> None:
+        input_dir = self.root / "input"
+        output_dir = self.root / "output"
+        input_dir.mkdir()
+        output_dir.mkdir()
+        shutil.copy2(self.clip_b, input_dir / "defaultClip.mp4")
+        env = os.environ.copy()
+        env["VIDEO_TO_9X16_INPUT_DIR"] = str(input_dir)
+        env["VIDEO_TO_9X16_OUTPUT_DIR"] = str(output_dir)
+        proc = run_script("--encoder", "libx264", env=env)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        output = output_dir / "背景视频_defaultClip_竖屏_TS_H264.ts"
+        self.assert_valid_output(self.clip_b, output)
+
+    def test_missing_default_input_directory_is_rejected(self) -> None:
+        env = os.environ.copy()
+        env["VIDEO_TO_9X16_INPUT_DIR"] = str(self.root / "missing_input")
+        env["VIDEO_TO_9X16_OUTPUT_DIR"] = str(self.root / "output")
+        proc = run_script("--dry-run", env=env)
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("默认输入目录不存在", proc.stderr)
 
     def test_hardware_encode_with_previews(self) -> None:
         if not has_encoder("h264_videotoolbox"):

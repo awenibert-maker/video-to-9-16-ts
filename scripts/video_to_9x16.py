@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Batch convert videos into 720x1280 9:16 Manager background TS assets.
 
-Default output:
+Default usage:
+- Drop videos into the repository's input/ folder and run without arguments.
+- Outputs are written to the repository's output/ folder.
 - MPEG-TS container, H.264 High video, AAC audio
 - 720x1280 canvas, full source frame fitted and centered, pure black bars
 - Original duration, frame rate and AAC audio packets preserved
@@ -25,10 +27,17 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 DEFAULT_WIDTH = 720
 DEFAULT_HEIGHT = 1280
 DEFAULT_TEMPLATE = "背景视频_{stem}_竖屏_TS_H264.ts"
+REPO_ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_INPUT_DIR = Path(
+    os.environ.get("VIDEO_TO_9X16_INPUT_DIR", str(REPO_ROOT / "input"))
+).expanduser()
+DEFAULT_OUTPUT_DIR = Path(
+    os.environ.get("VIDEO_TO_9X16_OUTPUT_DIR", str(REPO_ROOT / "output"))
+).expanduser()
 VIDEO_EXTENSIONS = {
     ".mp4",
     ".mov",
@@ -46,7 +55,13 @@ FFMPEG = "ffmpeg"
 FFPROBE = "ffprobe"
 
 EXAMPLES = """示例：
-  # 批量转换一个文件夹内的横屏视频
+  # 默认模式：把视频放进仓库 input/，成品自动输出到 output/
+  python3 scripts/video_to_9x16.py
+
+  # 指定输入目录（输出仍默认到仓库 output/）
+  python3 scripts/video_to_9x16.py ~/Downloads/待转视频
+
+  # 同时指定输出目录
   python3 scripts/video_to_9x16.py ~/Downloads/待转视频 -o ~/Desktop/知识陪看素材
 
   # 指定文件名模板（{stem} 为源文件名，{index} 为序号）
@@ -54,10 +69,10 @@ EXAMPLES = """示例：
       --name-template "背景视频_{stem}_竖屏_TS_H264.ts"
 
   # 只查看将生成哪些文件，不开始转码
-  python3 scripts/video_to_9x16.py ~/Downloads/待转视频 -o output --dry-run
+  python3 scripts/video_to_9x16.py --dry-run
 
   # 保存 10%/50%/90% 抽帧到单独目录，便于人工复核
-  python3 scripts/video_to_9x16.py ~/Downloads/待转视频 -o output --preview-dir output/_previews
+  python3 scripts/video_to_9x16.py --preview-dir /tmp/video_to_9x16_previews
 """
 
 
@@ -1047,12 +1062,16 @@ def build_parser() -> argparse.ArgumentParser:
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=EXAMPLES,
     )
-    parser.add_argument("inputs", nargs="+", help="输入视频文件或文件夹，可一次传多个")
+    parser.add_argument(
+        "inputs",
+        nargs="*",
+        help="可选：输入视频文件或文件夹，可一次传多个；不传时默认读取仓库 input/ 目录",
+    )
     parser.add_argument(
         "-o",
         "--output-dir",
-        required=True,
-        help="成品输出目录（不存在会自动创建）",
+        default=None,
+        help="可选：成品输出目录（不存在会自动创建）；不传时默认输出到仓库 output/ 目录",
     )
     parser.add_argument(
         "--name-template",
@@ -1112,8 +1131,26 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         check_tools()
-        inputs = collect_inputs(args.inputs, args.recursive)
-        output_dir = Path(args.output_dir).expanduser().resolve()
+        using_default_input = not args.inputs
+        if using_default_input:
+            input_dir = DEFAULT_INPUT_DIR.expanduser()
+            if not input_dir.exists():
+                raise ConfigError(
+                    f"默认输入目录不存在：{input_dir}。请创建 input 文件夹并放入视频，"
+                    "或直接传入输入文件/目录。"
+                )
+            raw_inputs = [str(input_dir)]
+        else:
+            raw_inputs = args.inputs
+        try:
+            inputs = collect_inputs(raw_inputs, args.recursive)
+        except ConfigError as exc:
+            if using_default_input:
+                raise ConfigError(f"{exc} 默认输入目录：{DEFAULT_INPUT_DIR.expanduser()}") from exc
+            raise
+        output_dir = (
+            Path(args.output_dir).expanduser() if args.output_dir else DEFAULT_OUTPUT_DIR
+        ).resolve()
         if output_dir.exists() and not output_dir.is_dir():
             raise ConfigError(f"输出路径不是文件夹：{output_dir}")
         output_dir.mkdir(parents=True, exist_ok=True)

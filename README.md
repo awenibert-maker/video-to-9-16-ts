@@ -6,6 +6,7 @@
 
 ## 特性
 
+- 零参数默认模式：视频放进 `input/`，成品自动输出到 `output/`
 - 一次处理多个文件或整个文件夹（可选递归）
 - 720×1280、MPEG-TS、H.264 High、AAC
 - 完整画面按比例缩放居中，空余区域纯黑；支持 16:9、4:3 等横屏画幅
@@ -31,14 +32,42 @@ ffprobe -version
 ffmpeg -hide_banner -encoders | grep -E "h264_videotoolbox|libx264| aac "
 ```
 
-## 快速开始
+## 快速开始（默认目录，无需填写路径）
+
+仓库自带 `input/` 和 `output/` 两个目录：
+
+1. 把视频放进 `input/`（可一次放多个）
+2. 运行：
 
 ```bash
-# 把文件夹里的视频批量转为竖屏背景素材
+python3 scripts/video_to_9x16.py
+```
+
+成品会自动出现在 `output/`，不需要填写输入目录和输出目录。
+
+先看计划不转码：
+
+```bash
+python3 scripts/video_to_9x16.py --dry-run
+```
+
+保存预览帧：
+
+```bash
+python3 scripts/video_to_9x16.py --preview-dir "/tmp/video_to_9x16_previews"
+```
+
+### 指定其他目录（可选）
+
+仍然支持手动传输入目录、输出目录：
+
+```bash
 python3 scripts/video_to_9x16.py "/path/to/input_videos" \
   -o "/path/to/output" \
   --preview-dir "/tmp/video_to_9x16_previews"
 ```
+
+如果只传输入目录、不传 `-o`，成品仍会输出到仓库的 `output/`。也可以用环境变量 `VIDEO_TO_9X16_INPUT_DIR` 和 `VIDEO_TO_9X16_OUTPUT_DIR` 修改默认目录。
 
 默认输出文件名：
 
@@ -51,7 +80,7 @@ python3 scripts/video_to_9x16.py "/path/to/input_videos" \
 ### 先预演
 
 ```bash
-python3 scripts/video_to_9x16.py ~/Downloads/待转视频 -o ~/输出目录 --dry-run
+python3 scripts/video_to_9x16.py --dry-run
 ```
 
 预演只列出每个输入将对应的输出文件，以及“待转换 / 已存在将跳过 / 将覆盖”，不会开始编码。
@@ -81,8 +110,8 @@ python3 scripts/video_to_9x16.py a.mp4 -o ~/输出目录 --overwrite
 
 | 参数 | 说明 |
 |---|---|
-| `inputs` | 一个或多个视频文件/文件夹 |
-| `-o, --output-dir` | 必填，成品输出目录 |
+| `inputs` | 可选，一个或多个视频文件/文件夹；不传时默认读取仓库 `input/` |
+| `-o, --output-dir` | 可选，成品输出目录；不传时默认输出到仓库 `output/` |
 | `--name-template` | 输出命名模板，默认 `背景视频_{stem}_竖屏_TS_H264.ts` |
 | `--encoder auto\|videotoolbox\|libx264` | 默认 `auto`：硬件优先、失败回退软件 |
 | `--overwrite` | 允许替换已有成品；默认跳过 |
@@ -153,7 +182,7 @@ ln -sfn "$(pwd)/path/to/video-to-9:16.ts" \
 python3 -m unittest discover -s tests -v
 ```
 
-当前 9 项端到端测试覆盖：预演、硬件编码与抽帧、软件编码、跳过与覆盖、重名拒绝、无音频拒绝、4:3 完整画面、负时间戳预卷裁剪片段、自定义命名。
+当前 11 项端到端测试覆盖：预演、无参数默认目录、默认目录缺失提示、硬件编码与抽帧、软件编码、跳过与覆盖、重名拒绝、无音频拒绝、4:3 完整画面、负时间戳预卷裁剪片段、自定义命名。
 
 ## 限制与待验证
 
